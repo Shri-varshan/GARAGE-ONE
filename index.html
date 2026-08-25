@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GarageOne - Smart Centralized Vehicle Service Management System (SCVSMS)</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js for Analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- QR Code Generator Lib -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- Browser OCR for handwritten/printed service notes -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="dark-theme">
+
+    <!-- Top Navigation Bar -->
+    <header class="app-header">
+        <div class="logo-brand">
+            <div class="brand-icon"><i class="fa-solid fa-car-tunnel"></i></div>
+            <div class="brand-text">
+                <span class="brand-name">Garage<span class="highlight">One</span></span>
+                <span class="brand-subtext">SCVSMS Ecosystem</span>
+            </div>
+        </div>
+
+        <nav class="nav-links">
+            <button class="nav-btn active" data-tab="dashboard-view"><i class="fa-solid fa-chart-line"></i> Dashboard</button>
+            <button class="nav-btn" data-tab="checkin-view"><i class="fa-solid fa-id-card"></i> 1. Vehicle Check-In</button>
+            <button class="nav-btn" data-tab="service-entry-view"><i class="fa-solid fa-wrench"></i> 2. Mechanic Repair Log</button>
+            <button class="nav-btn" data-tab="passport-view"><i class="fa-solid fa-passport"></i> 3. QR Passport</button>
+            <button class="nav-btn" data-tab="reminder-view"><i class="fa-brands fa-whatsapp"></i> 4. Smart Bot</button>
+            <button class="nav-btn" data-tab="customer-view"><i class="fa-solid fa-user-gear"></i> Customer Portal</button>
+        </nav>
+
+        <div class="user-profile">
+            <div class="role-badge"><i class="fa-solid fa-shield-halved"></i> Workshop Admin</div>
+            <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80" alt="Avatar" class="avatar">
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="app-main">
+
+        <!-- ================= VIEW 1: DASHBOARD ================= -->
+        <section id="dashboard-view" class="view-section active">
+            <div class="page-title-box">
+                <div>
+                    <h2>Workshop Intelligence Dashboard</h2>
+                    <p class="subtitle">Real-time overview of vehicle services, revenue, digital passports, and customer retention metrics.</p>
+                </div>
+                <button class="btn btn-primary" onclick="switchTab('checkin-view')"><i class="fa-solid fa-plus"></i> New Vehicle Arrival</button>
+            </div>
+
+            <!-- Metric Cards -->
+            <div class="metrics-grid">
+                <div class="metric-card glass">
+                    <div class="metric-icon blue"><i class="fa-solid fa-car"></i></div>
+                    <div class="metric-info">
+                        <span class="label">Total Managed Vehicles</span>
+                        <h3 class="value" id="metric-vehicles">1,248</h3>
+                        <span class="trend positive"><i class="fa-solid fa-arrow-trend-up"></i> +14% this month</span>
+                    </div>
+                </div>
+
+                <div class="metric-card glass">
+                    <div class="metric-icon green"><i class="fa-solid fa-wrench"></i></div>
+                    <div class="metric-info">
+                        <span class="label">Services Completed</span>
+                        <h3 class="value" id="metric-services">3,890</h3>
+                        <span class="trend positive"><i class="fa-solid fa-arrow-trend-up"></i> 99.4% CSAT</span>
+                    </div>
+                </div>
+
+                <div class="metric-card glass">
+                    <div class="metric-icon purple"><i class="fa-solid fa-qrcode"></i></div>
+                    <div class="metric-info">
+                        <span class="label">Digital Passports Active</span>
+                        <h3 class="value" id="metric-passports">1,248</h3>
+                        <span class="trend neutral"><i class="fa-solid fa-check-double"></i> 100% VIN Linked</span>
+                    </div>
+                </div>
+
+                <div class="metric-card glass">
+                    <div class="metric-icon gold"><i class="fa-brands fa-whatsapp"></i></div>
+                    <div class="metric-info">
+                        <span class="label">WhatsApp Retention Rate</span>
+                        <h3 class="value" id="metric-retention">84.2%</h3>
+                        <span class="trend positive"><i class="fa-solid fa-arrow-trend-up"></i> +8.5% Bot Conversion</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Section -->
+            <div class="grid-2col">
+                <div class="card glass">
+                    <div class="card-header">
+                        <h3><i class="fa-solid fa-chart-area"></i> Monthly Service Volume & Revenue</h3>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="revenueChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="card glass">
+                    <div class="card-header">
+                        <h3><i class="fa-solid fa-clock-rotate-left"></i> Recent Workshop Activity</h3>
+                    </div>
+                    <div class="activity-list" id="activity-feed">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= VIEW 2: VEHICLE CHECK-IN ================= -->
+        <section id="checkin-view" class="view-section">
+            <div class="page-title-box">
+                <div>
+                    <h2>Step 1: Customer Arrival, VIN Registration & WhatsApp QR Dispatch</h2>
+                    <p class="subtitle">Register vehicle by VIN, save profile to database, and auto-dispatch permanent QR Code link to customer via WhatsApp.</p>
+                </div>
+            </div>
+
+            <div class="grid-2col">
+                <!-- Checkin Form -->
+                <div class="card glass">
+                    <div class="card-header">
+                        <h3><i class="fa-solid fa-address-card"></i> Vehicle & Owner Entry Form</h3>
+                    </div>
+                    <form id="checkin-form" onsubmit="handleCheckin(event)">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="vin-input">VIN (Vehicle Identification Number) *</label>
+                                <div class="input-with-btn">
+                                    <input type="text" id="vin-input" placeholder="e.g. WBA3A5C50DF123456" maxlength="17" required autocomplete="off" oninput="handleVINInput()">
+                                    <button type="button" class="btn btn-secondary" onclick="fetchVINDetails()"><i class="fa-solid fa-magnifying-glass"></i> Fetch Details</button>
+                                </div>
+                                <small id="vin-lookup-status" aria-live="polite" style="display:block; min-height:18px; margin-top:6px; color:var(--text-muted);">Paste a 17-character VIN to look up vehicle details.</small>
+                            </div>
+                            <div class="form-group">
+                                <label for="plate-input">License Plate Number *</label>
+                                <input type="text" id="plate-input" placeholder="e.g. MH-02-CB-8899" required>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="make-input">Vehicle Make / Brand *</label>
+                                <input type="text" id="make-input" placeholder="e.g. BMW, Mercedes, Honda" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="model-input">Model & Variant *</label>
+                                <input type="text" id="model-input" placeholder="e.g. 320d Luxury Line" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="year-input">Manufacture Year *</label>
+                                <input type="number" id="year-input" placeholder="2021" min="1990" max="2027" required>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="owner-input">Customer Full Name *</label>
+                                <input type="text" id="owner-input" placeholder="e.g. Rajesh Kumar" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="phone-input">Mobile Number (For WhatsApp Reminders) *</label>
+                                <input type="tel" id="phone-input" placeholder="e.g. +91 9819001122" required>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="odo-input">Current Odometer Reading (KM) *</label>
+                                <input type="number" id="odo-input" placeholder="e.g. 75000" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="fuel-input">Fuel Type</label>
+                                <select id="fuel-input">
+                                    <option value="Diesel">Diesel</option>
+                                    <option value="Petrol">Petrol</option>
+                                    <option value="Electric">Electric</option>
+                                    <option value="Hybrid">Hybrid</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="complaint-input">Customer Complaints / Service Request *</label>
+                            <textarea id="complaint-input" rows="3" placeholder="Describe reported noise, routine service required, or oil check details..." required></textarea>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary btn-lg"><i class="fa-solid fa-qrcode"></i> Register Vehicle, Save to DB & Share QR to Customer</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Generated QR & WhatsApp Dispatch Card -->
+                <div class="card glass" id="checkin-qr-result-card">
+                    <div class="card-header">
+                        <h3><i class="fa-solid fa-qrcode text-primary"></i> Step 1 Output: Generated QR Passport</h3>
+                        <span class="status-badge verified" id="registration-status-badge"><i class="fa-solid fa-circle-check"></i> Ready in Database</span>
+                    </div>
+
+                    <div style="text-align: center; padding: 10px 0;">
+                        <div id="checkin-qr-canvas" style="background:#fff; padding:14px; border-radius:12px; display:inline-block; box-shadow:0 8px 20px rgba(0,0,0,0.5);"></div>
+                        <h4 id="checkin-veh-title" style="margin-top:12px; font-size:18px; color:#fff;">Awaiting new registration</h4>
+                        <p style="font-size:12px; color:var(--text-muted);">VIN: <span id="checkin-veh-vin">---</span> | Owner: <span id="checkin-veh-owner">---</span></p>
+                    </div>
+
+                    <div style="background: rgba(37, 211, 102, 0.1); border: 1px dashed var(--whatsapp-green); padding: 14px; border-radius: var(--radius-md); margin-top: 15px;">
+                        <h4 style="color:var(--whatsapp-green); font-size:14px; margin-bottom:6px;"><i class="fa-brands fa-whatsapp"></i> Automatic Customer WhatsApp Notification</h4>
+                        <p style="font-size:12px; color:var(--text-main);" id="checkin-whatsapp-status-text">
+                            Your customer notification will appear here after successful registration.
+                        </p>
+                    </div>
+
+                    <div style="margin-top: 15px; display: flex; gap: 10px;">
+                        <button class="btn btn-gold btn-block" onclick="sendCheckinQRWhatsApp()"><i class="fa-brands fa-whatsapp"></i> Resend WhatsApp QR Link</button>
+                        <button class="btn btn-primary btn-block" onclick="switchTab('service-entry-view')"><i class="fa-solid fa-arrow-right"></i> Proceed to Mechanic Repair Log (Step 2)</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= VIEW 3: LOG SERVICE & INVOICE ================= -->
+        <section id="service-entry-view" class="view-section">
+            <div class="page-title-box">
+                <div>
+                    <h2>Step 2 & 3: Mechanic Service Logger & Invoice Dispatch</h2>
+                    <p class="subtitle">Mechanic searches vehicle by License Plate No / VIN, logs completed repairs & parts, updates QR ledger, and dispatches bill to customer.</p>
+                </div>
+            </div>
+
+            <div class="grid-2col">
+                <!-- Service Entry Form -->
+                <div class="card glass">
+                    <div class="card-header">
+                        <h3><i class="fa-solid fa-pen-to-square"></i> Record Repairs & Parts</h3>
+                    </div>
+                    <form id="service-record-form" onsubmit="handleSaveService(event)">
+                        <div class="form-group" style="background: rgba(59, 130, 246, 0.15); padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--primary); margin-bottom: 20px;">
+                            <label for="srv-quick-lookup" style="color: #fff; font-size: 15px; font-weight:700;"><i class="fa-solid fa-car"></i> Enter Vehicle Registration No (Plate No) or VIN *</label>
+                            <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 8px;">Type Car Plate (e.g. MH-02-CB-8899) or VIN to log vehicle for repair recording:</p>
+                            <div class="input-with-btn">
+                                <input type="text" id="srv-quick-lookup" placeholder="Enter Car Plate (e.g. MH-02-CB-8899) or VIN..." style="font-size: 16px; font-weight: bold; text-transform: uppercase;" onkeyup="mechanicQuickSearch()">
+                                <button type="button" class="btn btn-primary btn-lg" onclick="mechanicQuickSearch()"><i class="fa-solid fa-arrow-right-to-bracket"></i> Load Vehicle</button>
+                            </div>
+                            <select id="srv-vin-select" onchange="onVehicleSelectForService()" style="display:none;" required>
+                                <!-- Hidden sync dropdown -->
+                            </select>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="srv-mechanic">Assigned Lead Mechanic *</label>
+                                <select id="srv-mechanic" required>
+                                    <option value="Alex Turner">Alex Turner (Senior Technician)</option>
+                                    <option value="Marcus Vance">Marcus Vance (Diagnostics Specialist)</option>
+                                    <option value="Sarah Jenkins">Sarah Jenkins (EV & Hybrid Expert)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="srv-odo">Service Odometer (KM) *</label>
+                                <input type="number" id="srv-odo" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="srv-date">Service Date *</label>
+                                <input type="date" id="srv-date" required>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="srv-repairs">Repairs & Diagnostics Performed *</label>
+                            <textarea id="srv-repairs" rows="2" placeholder="e.g. Engine synthetic oil flush, Front ceramic brake pads replaced, ECU scanning..." required></textarea>
+                        </div>
+
+                        <!-- Parts & Labor Line Items -->
+                        <div class="parts-section">
+                            <div class="parts-header">
+                                <h4><i class="fa-solid fa-cubes"></i> Replaced Parts & Labor Charges</h4>
+                                <button type="button" class="btn btn-secondary btn-sm" onclick="addPartRow()"><i class="fa-solid fa-plus"></i> Add Item</button>
+                            </div>
+                            <div class="paper-upload-box">
+                                <label for="service-paper-input"><i class="fa-solid fa-camera"></i> Upload Paper Parts List</label>
+                                <input type="file" id="service-paper-input" accept="image/*" onchange="extractServiceItemsFromPaper(event)">
+                                <small id="paper-upload-status">Upload a clear photo or scan. Format: Part Name - Price, then Labour - Amount.</small>
+                            </div>
+                            <div id="parts-container">
+                                <!-- Dynamic part rows -->
+                            </div>
+                        </div>
+
+                        <!-- Service Due Recommendation Settings -->
+                        <div class="due-calculation-box">
+                            <h4><i class="fa-solid fa-bell"></i> Next Service Due Rule (Smart Bot Auto-Trigger)</h4>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="due-months">Interval (Months)</label>
+                                    <input type="number" id="due-months" value="6" onchange="recalcNextDue()">
+                                </div>
+                                <div class="form-group">
+                                    <label for="due-km-add">Interval (KM)</label>
+                                    <input type="number" id="due-km-add" value="10000" onchange="recalcNextDue()">
+                                </div>
+                            </div>
+                            <div class="due-summary-alert">
+                                <span><i class="fa-solid fa-calendar-check"></i> Next Due: <strong id="calculated-due-date">---</strong> or <strong id="calculated-due-km">--- KM</strong></span>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-success btn-lg"><i class="fa-solid fa-file-invoice-dollar"></i> Complete Service, Save DB Copy & Send Bill to Customer</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Invoice Live Preview -->
+                <div class="card glass invoice-preview-card">
+                    <div class="card-header">
+                        <h3><i class="fa-solid fa-receipt"></i> Digital Invoice Preview</h3>
+                        <button class="btn btn-secondary btn-sm" onclick="printInvoice()"><i class="fa-solid fa-print"></i> Print / PDF</button>
+                    </div>
+                    <div id="invoice-paper" class="invoice-paper">
+                        <div class="invoice-header">
+                            <div>
+                                <h2 class="inv-brand">GarageOne Workshop</h2>
+                                <p>108 Tech Park Avenue, Automotive Zone</p>
+                                <p>Phone: +91 9876543210</p>
+                            </div>
+                            <div class="inv-meta">
+                                <span class="inv-badge">TAX INVOICE</span>
+                                <p>Invoice No: <strong id="inv-num">INV-2026-001</strong></p>
+                                <p>Date: <strong id="inv-date">2026-07-29</strong></p>
+                            </div>
+                        </div>
+                        <hr class="inv-divider">
+
+                        <div class="inv-details-grid">
+                            <div>
+                                <small class="text-muted">BILL TO (CUSTOMER)</small>
+                                <h4 id="inv-cust-name">Rajesh Kumar</h4>
+                                <p id="inv-cust-phone">+91 9819001122</p>
+                            </div>
+                            <div>
+                                <small class="text-muted">VEHICLE PASSPORT DETAILS</small>
+                                <h4 id="inv-veh-title">BMW 320d (2021)</h4>
+                                <p>VIN: <span id="inv-veh-vin">WBA3A5C50DF123456</span></p>
+                                <p>Odometer: <span id="inv-veh-odo">75,000 KM</span></p>
+                            </div>
+                        </div>
+
+                        <table class="inv-items-table">
+                            <thead>
+                                <tr>
+                                    <th>Description / Part</th>
+                                    <th>Type</th>
+                                    <th class="text-right">Price</th>
+                                    <th class="text-right">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inv-items-body">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+
+                        <div class="inv-summary">
+                            <div class="inv-summary-row">
+                                <span>Subtotal</span>
+                                <strong id="inv-subtotal">₹0.00</strong>
+                            </div>
+                            <div class="inv-summary-row grand-total">
+                                <span>Grand Total</span>
+                                <strong id="inv-total">₹0.00</strong>
+                            </div>
+                        </div>
+
+                        <div class="inv-footer">
+                            <p><i class="fa-solid fa-qrcode"></i> Digital Passport linked. Scan QR code on windshield for full record history.</p>
+                            <p class="thank-you">Thank you for servicing with GarageOne!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= VIEW 4: DIGITAL VEHICLE PASSPORT & QR ================= -->
+        <section id="passport-view" class="view-section">
+            <div class="page-title-box">
+                <div>
+                    <h2>Digital Vehicle Passport (VIN & QR Profile)</h2>
+                    <p class="subtitle">Step 4 & 5: Permanent digital lifecycle passport accessible via VIN or physical QR Code scan.</p>
+                </div>
+                <div class="form-group inline-select">
+                    <label>Select Vehicle:</label>
+                    <select id="passport-veh-select" onchange="renderVehiclePassport()">
+                        <!-- Dynamic -->
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid-passport">
+                <!-- Vehicle Card & QR Code -->
+                <div class="card glass passport-hero-card">
+                    <div class="vehicle-banner">
+                        <div class="veh-icon-wrapper"><i class="fa-solid fa-car-side"></i></div>
+                        <div>
+                            <h2 id="pass-title">BMW 320d (2021)</h2>
+                            <p class="vin-pill"><i class="fa-solid fa-fingerprint"></i> VIN: <span id="pass-vin">WBA3A5C50DF123456</span></p>
+                        </div>
+                        <span class="status-badge verified"><i class="fa-solid fa-circle-check"></i> Passport Verified</span>
+                    </div>
+
+                    <div class="passport-specs-grid">
+                        <div class="spec-box">
+                            <small>License Plate</small>
+                            <strong id="pass-plate">MH-02-CB-8899</strong>
+                        </div>
+                        <div class="spec-box">
+                            <small>Current Odometer</small>
+                            <strong id="pass-odo">75,000 KM</strong>
+                        </div>
+                        <div class="spec-box">
+                            <small>Fuel Type</small>
+                            <strong id="pass-fuel">Diesel</strong>
+                        </div>
+                        <div class="spec-box">
+                            <small>Registered Owner</small>
+                            <strong id="pass-owner">Rajesh Kumar</strong>
+                        </div>
+                    </div>
+
+                    <hr class="glass-hr">
+
+                    <div class="qr-display-section">
+                        <div class="qr-box">
+                            <div id="qrcode-canvas"></div>
+                            <small><i class="fa-solid fa-expand"></i> Scan with any Smartphone Camera</small>
+                        </div>
+                        <div class="qr-info">
+                            <h4><i class="fa-solid fa-qrcode"></i> Permanent QR Code Passport</h4>
+                            <p>This QR code is affixed to the vehicle windshield. Scanning it anywhere instantly displays lifetime verified service records, current odometer, and upcoming maintenance schedules.</p>
+                            <div class="qr-actions">
+                                <button class="btn btn-secondary btn-sm" onclick="downloadQR()"><i class="fa-solid fa-download"></i> Download Sticker QR</button>
+                                <button class="btn btn-gold btn-sm" onclick="shareQRToCustomer()"><i class="fa-brands fa-whatsapp"></i> Share QR to Customer</button>
+                                <button class="btn btn-primary btn-sm" onclick="simulateQRScan()"><i class="fa-solid fa-mobile-screen"></i> Simulate Scan View</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Complete Service History Timeline -->
+                <div class="card glass">
+                    <div class="card-header">
+                        <h3><i class="fa-solid fa-timeline"></i> Lifetime Service & Repair Timeline</h3>
+                    </div>
+                    <div id="passport-timeline" class="timeline">
+                        <!-- Dynamic timeline items -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= VIEW 5: SMART WHATSAPP REMINDER BOT ================= -->
+        <section id="reminder-view" class="view-section">
+            <div class="page-title-box">
+                <div>
+                    <h2>Step 6: Smart WhatsApp Reminder Bot (Innovation Core)</h2>
+                    <p class="subtitle">Automated engine calculating due service dates & kilometer limits, dispatching personalized WhatsApp messages.</p>
+                </div>
+            </div>
+
+            <div class="grid-2col">
+                <!-- Bot Simulator Panel -->
+                <div class="card glass">
+                    <div class="card-header">
+                        <h3><i class="fa-solid fa-robot"></i> Automated Service Due Engine</h3>
+                    </div>
+
+                    <div class="bot-status-card">
+                        <div class="bot-pulse"></div>
+                        <div>
+                            <h4>Smart Bot Status: <span class="text-success">ACTIVE & MONITORED</span></h4>
+                            <p>Scanning 1,248 vehicles in real-time for date & kilometer maintenance thresholds.</p>
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="margin-top: 15px;">
+                        <label for="bot-veh-select">Select Vehicle to Trigger Reminder Simulation:</label>
+                        <select id="bot-veh-select" onchange="updateBotPreview()">
+                            <!-- Dynamic -->
+                        </select>
+                    </div>
+
+                    <div class="due-evaluator-card">
+                        <h4><i class="fa-solid fa-calculator"></i> Threshold Evaluation Criteria</h4>
+                        <div class="eval-row">
+                            <span>Last Recorded Service:</span>
+                            <strong id="bot-last-service-date">2026-02-15 (70,000 KM)</strong>
+                        </div>
+                        <div class="eval-row">
+                            <span>Estimated Current Odometer:</span>
+                            <strong id="bot-current-odo">78,500 KM</strong>
+                        </div>
+                        <div class="eval-row">
+                            <span>Scheduled Threshold:</span>
+                            <strong id="bot-threshold">80,000 KM or 15 Aug 2026</strong>
+                        </div>
+                        <div class="eval-row alert-row">
+                            <span>Bot Service Status:</span>
+                            <span class="badge badge-warning" id="bot-due-badge"><i class="fa-solid fa-triangle-exclamation"></i> DUE IN 1,500 KM (OR 17 DAYS)</span>
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="margin-top: 15px;">
+                        <label>Recommended Services Package for Notification:</label>
+                        <div class="checkbox-group">
+                            <label><input type="checkbox" checked value="Engine Oil 5W-30 Replacement"> Engine Oil Replacement</label>
+                            <label><input type="checkbox" checked value="Oil Filter Replacement"> Oil Filter Replacement</label>
+                            <label><input type="checkbox" checked value="Air & Cabin Filter Replacement"> Air & Cabin Filter</label>
+                            <label><input type="checkbox" checked value="General Vehicle Inspection"> General Vehicle Inspection</label>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-gold btn-lg btn-block" onclick="dispatchWhatsAppNotification()">
+                        <i class="fa-brands fa-whatsapp"></i> Dispatch Personalized WhatsApp Reminder
+                    </button>
+                </div>
+
+                <!-- WhatsApp Mobile Frame Mockup -->
+                <div class="card glass phone-frame-wrapper">
+                    <div class="phone-frame">
+                        <div class="phone-notch"></div>
+                        <div class="phone-header">
+                            <i class="fa-solid fa-arrow-left"></i>
+                            <img src="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=100&q=80" class="phone-avatar">
+                            <div>
+                                <h4>GarageOne Assistant</h4>
+                                <small>Official Verified Business</small>
+                            </div>
+                        </div>
+
+                        <div class="phone-body" id="whatsapp-chat-body">
+                            <div class="chat-date">TODAY</div>
+                            <div class="chat-bubble incoming" id="whatsapp-message-bubble">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+
+                        <div class="phone-footer">
+                            <input type="text" placeholder="Type a message..." disabled>
+                            <button class="mic-btn"><i class="fa-solid fa-paper-plane"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= VIEW 6: CUSTOMER PORTAL & APPOINTMENTS ================= -->
+        <section id="customer-view" class="view-section">
+            <div class="page-title-box">
+                <div>
+                    <h2>Customer Self-Service Portal & Appointment Booking</h2>
+                    <p class="subtitle">Empowering owners to review service history, download past invoices, and schedule appointments.</p>
+                </div>
+            </div>
+
+            <div class="grid-2col">
+                <!-- Appointment Booking Form -->
+                <div class="card glass">
+                    <div class="card-header">
+                        <h3><i class="fa-solid fa-calendar-plus"></i> Book Service Appointment</h3>
+                    </div>
+                    <form id="appointment-form" onsubmit="handleBookAppointment(event)">
+                        <div class="form-group">
+                            <label for="app-veh-select">Select Your Vehicle *</label>
+                            <select id="app-veh-select" required>
+                                <!-- Dynamic -->
+                            </select>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="app-date">Preferred Date *</label>
+                                <input type="date" id="app-date" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="app-time">Preferred Time Slot *</label>
+                                <select id="app-time" required>
+                                    <option value="09:00:00">09:00 AM - 11:00 AM</option>
+                                    <option value="11:30:00">11:30 AM - 01:30 PM</option>
+                                    <option value="14:30:00">02:30 PM - 04:30 PM</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="app-notes">Service Remarks / Special Instructions</label>
+                            <textarea id="app-notes" rows="3" placeholder="Specify any issues or preferred technician..."></textarea>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-lg"><i class="fa-solid fa-calendar-check"></i> Confirm Appointment</button>
+                    </form>
+                </div>
+
+                <!-- Existing Bookings & Garage -->
+                <div class="card glass">
+                    <div class="card-header">
+                        <h3><i class="fa-solid fa-list-check"></i> Active Appointments & Bookings</h3>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Appt ID</th>
+                                    <th>Vehicle</th>
+                                    <th>Date & Time</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="appointments-table-body">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Scan Modal Simulation -->
+    <div id="scan-modal" class="modal-backdrop">
+        <div class="modal-card glass">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-mobile-screen"></i> Public Smartphone QR Scan Preview</h3>
+                <button class="close-btn" onclick="closeScanModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="passport-public-header">
+                    <i class="fa-solid fa-shield-halved text-success"></i>
+                    <div>
+                        <h4>VERIFIED DIGITAL PASSPORT</h4>
+                        <p class="text-muted">Public Read-Only Service Ledger</p>
+                    </div>
+                </div>
+                <div id="scan-modal-content">
+                    <!-- Populated JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JS Logic -->
+    <script src="app.js"></script>
+</body>
+</html>
