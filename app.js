@@ -295,7 +295,7 @@ async function lookupVIN(vin, requestId) {
                 status: decodedVehicle.ErrorCode === '6' || decodedVehicle.ErrorCode === '7' ? 'error' : 'success',
                 data: {
                     make: decodedVehicle.Make || '',
-                    model: decodedVehicle.Model || '',
+                    model: [decodedVehicle.Model, decodedVehicle.Series, decodedVehicle.Trim].filter(Boolean).join(' '),
                     year: decodedVehicle.ModelYear || '',
                     fuel: decodedVehicle.FuelTypePrimary || ''
                 },
@@ -310,10 +310,17 @@ async function lookupVIN(vin, requestId) {
         const model = result.data.model || '';
         const year = result.data.year || '';
         const fuel = result.data.fuel || '';
+        const knownVehicle = db.vehicles.find(v => v.vin === vin);
+        const plate = result.data.plate || knownVehicle?.plate || '';
+        const ownerName = result.data.owner_name || knownVehicle?.ownerName || '';
+        const phone = result.data.phone || knownVehicle?.phone || '';
 
         document.getElementById('make-input').value = make;
         document.getElementById('model-input').value = model;
         document.getElementById('year-input').value = year;
+        if (plate) document.getElementById('plate-input').value = plate;
+        if (ownerName) document.getElementById('owner-input').value = ownerName;
+        if (phone) document.getElementById('phone-input').value = phone;
 
         const fuelInput = document.getElementById('fuel-input');
         const normalizedFuel = fuel.toLowerCase() === 'gasoline' ? 'petrol' : fuel.toLowerCase();
@@ -321,10 +328,13 @@ async function lookupVIN(vin, requestId) {
         if (matchingFuel) fuelInput.value = matchingFuel.value;
 
         const filledFields = [make, model, year].filter(Boolean).length;
-        setVINLookupStatus(
-            filledFields ? `Vehicle details found. ${fuel && matchingFuel ? 'Fuel type also filled.' : 'Complete any remaining fields manually.'}` : 'VIN decoded, but no vehicle details were available.',
-            'var(--success)'
-        );
+        if (!filledFields && !plate) {
+            setVINLookupStatus('VIN decoded, but no vehicle details were available.', 'var(--success)');
+        } else if (plate || ownerName || phone) {
+            setVINLookupStatus('Vehicle already registered. Every field except the odometer reading was filled in.', 'var(--success)');
+        } else {
+            setVINLookupStatus(`Vehicle details found.${fuel && matchingFuel ? ' Fuel type also filled.' : ''} Enter plate, customer details and odometer reading.`, 'var(--success)');
+        }
     } catch (error) {
         if (requestId !== vinLookupRequestId) return;
         console.error('VIN lookup error:', error);
