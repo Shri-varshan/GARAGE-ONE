@@ -63,18 +63,46 @@ try {
             $decoderPayload = $decoderResponse ? json_decode($decoderResponse, true) : null;
             $decodedVehicle = $decoderPayload['Results'][0] ?? null;
 
+            // A VIN already registered in the workshop supplies the details the
+            // public decoder cannot know (plate, owner, phone).
+            $stmtKnown = $db->prepare(
+                "SELECT v.license_plate, v.make, v.model, v.year, v.fuel_type, u.full_name AS owner_name, u.phone
+                FROM vehicles v
+                JOIN users u ON v.owner_id = u.user_id
+                WHERE v.vin = ?"
+            );
+            $stmtKnown->execute([$vin]);
+            $knownVehicle = $stmtKnown->fetch() ?: [];
+
             if (!$decodedVehicle || in_array((string)($decodedVehicle['ErrorCode'] ?? ''), ['6', '7'], true)) {
-                echo json_encode(['status' => 'error', 'message' => 'Vehicle details could not be found for this VIN.']);
-                break;
+                if (!$knownVehicle) {
+                    echo json_encode(['status' => 'error', 'message' => 'Vehicle details could not be found for this VIN.']);
+                    break;
+                }
+                $decodedVehicle = [];
+            }
+
+            // Build a descriptive "Model & Variant" from the decoded model, series and trim.
+            $modelParts = [];
+            foreach (['Model', 'Series', 'Trim'] as $field) {
+                $value = trim($decodedVehicle[$field] ?? '');
+                if ($value !== '' && !in_array(strtolower($value), array_map('strtolower', $modelParts), true)) {
+                    $modelParts[] = $value;
+                }
             }
 
             echo json_encode([
                 'status' => 'success',
                 'data' => [
-                    'make' => trim($decodedVehicle['Make'] ?? ''),
-                    'model' => trim($decodedVehicle['Model'] ?? ''),
-                    'year' => trim($decodedVehicle['ModelYear'] ?? ''),
-                    'fuel' => trim($decodedVehicle['FuelTypePrimary'] ?? '')
+                    // The workshop's own record wins over the public decoder for a registered vehicle.
+                    'make' => $knownVehicle['make'] ?? trim($decodedVehicle['Make'] ?? ''),
+                    'model' => $knownVehicle['model'] ?? implode(' ', $modelParts),
+                    'year' => (string)($knownVehicle['year'] ?? trim($decodedVehicle['ModelYear'] ?? '')),
+                    'fuel' => $knownVehicle['fuel_type'] ?? trim($decodedVehicle['FuelTypePrimary'] ?? ''),
+                    'plate' => $knownVehicle['license_plate'] ?? '',
+                    'owner_name' => $knownVehicle['owner_name'] ?? '',
+                    'phone' => $knownVehicle['phone'] ?? '',
+                    'known_vehicle' => !empty($knownVehicle)
                 ]
             ]);
             break;
@@ -113,8 +141,13 @@ try {
             $user = $stmtUser->fetch();
 
             if (!$user) {
-                $stmtInsUser = $db->prepare("INSERT INTO users (full_name, email, phone, role) VALUES (?, ?, ?, 'customer')");
-                $stmtInsUser->execute([$ownerName, strtolower(str_replace(' ', '', $ownerName)) . '@example.com', $phone]);
+                $stmtInsUser = $db->prepare("INSERT INTO users (full_name, email, phone, password_hash, role) VALUES (?, ?, ?, ?, 'customer')");
+                $stmtInsUser->execute([
+                    $ownerName,
+                    strtolower(str_replace(' ', '', $ownerName)) . '@example.com',
+                    $phone,
+                    password_hash(bin2hex(random_bytes(8)), PASSWORD_DEFAULT)
+                ]);
                 $ownerId = $db->lastInsertId();
             } else {
                 $ownerId = $user['user_id'];
